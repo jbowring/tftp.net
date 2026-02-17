@@ -19,6 +19,9 @@ namespace Tftp.Net
     {
         public const int DEFAULT_SERVER_PORT = 69;
 
+        private UInt16 _dataPortMin = 0;
+        private UInt16 _dataPortMax = 0;
+
         /// <summary>
         /// Fired when the server receives a new read request.
         /// </summary>
@@ -78,6 +81,18 @@ namespace Tftp.Net
             serverSocket.Open();
         }
 
+        /// <summary>
+        /// Set the range of ports to use for data connections. Default behavior is to let the OS choose a random ephemeral port.
+        /// </summary>
+        public void SetDataPortRange(UInt16 minPort, UInt16 maxPort)
+        {
+            if (minPort > maxPort)
+                throw new ArgumentException("Minimum port cannot be greater than maximum port.");
+
+            _dataPortMin = minPort;
+            _dataPortMax = maxPort;
+        }
+
         void serverSocket_OnError(TftpTransferError error)
         {
             RaiseOnError(error);
@@ -90,7 +105,7 @@ namespace Tftp.Net
                 return;
 
             //Open a connection to the client
-            ITransferChannel channel = TransferChannelFactory.CreateConnection(endpoint);
+            ITransferChannel channel = TransferChannelFactory.CreateConnection(endpoint, _dataPortMin, _dataPortMax);
 
             //Create a wrapper for the transfer request
             ReadOrWriteRequest request = (ReadOrWriteRequest)command;
